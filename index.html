@@ -1,0 +1,506 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rescue Maze | iPad Offline v3.2</title><meta name="theme-color" content="#102d52"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><style>
+:root{--bg:#f4f6fa;--surface:#fff;--ink:#10223a;--muted:#64748b;--line:#dce3ed;--blue:#194a86;--green:#127550;--red:#b43a43;--soft:#eaf2fa}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,'Apple SD Gothic Neo','Malgun Gothic',sans-serif}header{background:#102d52;color:white;padding:20px 28px}header .top{max-width:1300px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}header h1{margin:0;font-size:21px}header small{color:#c8d8ee}nav{max-width:1300px;margin:16px auto 0;display:flex;gap:8px}nav button{background:#315779;color:white;border:0;padding:11px 21px;border-radius:9px 9px 0 0;font-weight:700}nav button.active{background:#f4f6fa;color:#163a67}main{max-width:1300px;margin:22px auto;padding:0 18px 60px}.grid{display:grid;grid-template-columns:340px 1fr;gap:18px}.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:19px;margin-bottom:15px;box-shadow:0 2px 10px #12203a09}.card h2{margin:0 0 14px;font-size:19px}.card h3{margin:15px 0 10px;font-size:15px}label{display:block;color:#516279;font-size:12px;font-weight:650;margin-bottom:5px}input,select,textarea{width:100%;background:white;border:1px solid #cbd5e1;border-radius:8px;padding:10px;color:#10223a;font:inherit;min-height:40px}textarea{min-height:90px}button{cursor:pointer;border:1px solid #c5d0e0;padding:10px 13px;border-radius:8px;background:#fff;color:#19304e;font:inherit;font-weight:650}button:hover{filter:brightness(.96)}button:disabled{opacity:.4;cursor:not-allowed}.primary{background:var(--blue);color:white;border-color:var(--blue)}.green{background:var(--green);color:#fff;border-color:var(--green)}.danger{background:var(--red);color:#fff;border-color:var(--red)}.soft{background:var(--soft);border-color:#d3e3f5}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.three{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.four{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}.stat{padding:15px;background:#f0f5fb;border-radius:10px}.stat span{display:block;font-size:12px;color:var(--muted)}.stat b{font-size:28px;font-variant-numeric:tabular-nums}.greenish{background:#e9f8ef}.notice{padding:12px 15px;background:#fff6df;border:1px solid #f3dca9;border-radius:9px;color:#77561d;font-size:13px}.muted{color:var(--muted)}.small{font-size:12px}.pill{font-size:12px;padding:4px 8px;background:#e7edf5;border-radius:20px}.buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.buttons button{min-height:65px;padding:7px}.split{display:grid;grid-template-columns:1fr 1fr;gap:10px}.hr{height:1px;background:var(--line);margin:16px 0}table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;background:#eef3f9;color:#52637a;font-size:11px;text-transform:uppercase}td,th{padding:10px 9px;border-bottom:1px solid var(--line)}td.num{text-align:right;font-variant-numeric:tabular-nums}tr:hover td{background:#f8fafc}.scroll{overflow:auto}code{font-size:12px}.events{max-height:290px;overflow:auto}.events div{padding:7px 0;border-bottom:1px solid #edf1f6;font-size:13px}.hidden{display:none}.warn{color:#b43a43}#toast{position:fixed;bottom:20px;right:20px;background:#152d48;color:white;padding:13px 17px;border-radius:8px;opacity:0;transition:opacity .2s;max-width:450px;z-index:50}#toast.show{opacity:1}.tabs{display:flex;gap:8px;margin-bottom:16px}.rankready{color:#08745c}.rankpending{color:#b1761f}section[hidden]{display:none}@media(max-width:870px){.grid{grid-template-columns:1fr}.four{grid-template-columns:1fr 1fr}.buttons{grid-template-columns:1fr 1fr}header{padding:16px}main{padding:0 12px}}@media print{header,nav,.noprint{display:none!important}main{margin:0;padding:0}.card{box-shadow:none;break-inside:avoid}.grid{grid-template-columns:1fr}}
+
+/* Map designer */
+.map-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:9px}
+.map-tools select,.map-tools input{min-height:40px}
+.map-layout{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:18px;align-items:start}
+.map-scroll{overflow:auto;padding:10px;background:#f8fafc;border:1px solid #dce3ed;border-radius:10px}
+.maze-grid{--unit:69px;display:grid;grid-template-columns:repeat(var(--cols),var(--unit));grid-template-rows:repeat(var(--rows),var(--unit));width:max-content;position:relative;border:5px solid #152e4c;touch-action:manipulation;user-select:none;margin:8px auto}
+.maze-tile{position:relative;border:1px solid #c1ccda;background:#fff;color:#20314a;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;text-align:center;padding:4px 3px;font-size:11px;gap:2px;min-width:0}
+.maze-tile:hover{box-shadow:inset 0 0 0 3px #5291c5;z-index:1}.maze-tile .coord{position:absolute;top:2px;left:4px;font:700 10px ui-monospace,monospace;color:#4b6079}.maze-tile .kind{font-weight:750;font-size:12px}.maze-tile.blue{background:#2588e8;color:white}.maze-tile.black{background:#202735;color:#fff}.maze-tile.red{background:#e65854;color:white}.maze-tile.silver{background:#cfd6de}.maze-tile.start{background:#91edab}.maze-tile.deadend{background:#e5e7eb}.maze-tile.upper{background:#e9d7ff}.maze-tile.ramp_up,.maze-tile.ramp_down,.maze-tile.stairs_up,.maze-tile.stairs_down{background:#e6d7ff}.maze-tile.bump{background:#f6dcae}.maze-tile.obstacle,.maze-tile.debris{background:#f8dec0}.maze-tile .coord{color:inherit;opacity:.7}
+.map-edge{position:absolute;padding:0;border:0;border-radius:0;background:transparent;z-index:4;font-size:0;min-width:0;min-height:0}.map-edge:hover{background:#f59e0b77}.map-edge.wall{background:#142334}.map-edge.witness{background:#142334}.map-edge.witness::after{display:none}
+.maze-tile.is-floating{outline:2px dashed #9955d6;outline-offset:-5px}.map-edge.h{height:8px;width:var(--unit);transform:translateY(-50%)}.map-edge.v{width:8px;height:var(--unit);transform:translateX(-50%)}
+.map-tile-score{--unit:46px}.map-tile-score .maze-tile{font-size:9px}.map-tile-score .maze-tile .kind{font-size:10px}.map-tile-score .map-edge{pointer-events:none}
+.map-legend{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.map-legend span{border:1px solid #cad2df;border-radius:5px;padding:3px 7px;font-size:11px;background:#fff}
+.map-side .card{margin-bottom:10px}.map-status{font-size:12px;color:#8a5422}
+@media(max-width:1050px){.map-layout{grid-template-columns:1fr}}
+@media print{#map .map-tools,#map .noprint{display:none!important}.map-layout{display:block}.map-scroll{overflow:visible}}
+
+.maze-victim-marker{position:absolute;z-index:3;display:flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:1px 3px;border-radius:5px;color:#fff;background:#b6384e;border:1px solid #fff;box-shadow:0 0 0 1px #243446;font:800 12px/1 ui-sans-serif,sans-serif;pointer-events:auto;cursor:pointer}
+.maze-victim-marker.cognitive{background:#075ca8}.maze-victim-marker.decoy{background:#8a5b14}
+.maze-victim-marker.N{top:5px;left:50%;transform:translateX(-50%)}
+.maze-victim-marker.S{bottom:5px;left:50%;transform:translateX(-50%)}
+.maze-victim-marker.E{right:5px;top:50%;transform:translateY(-50%)}
+.maze-victim-marker.W{left:5px;top:50%;transform:translateY(-50%)}
+.maze-tile:has(.maze-victim-marker){overflow:visible}
+.map-tile-score .maze-victim-marker{min-width:15px;height:15px;font-size:9px;padding:0 1px}
+
+.map-tile-score .maze-tile.has-visit{background-image:linear-gradient(135deg,rgba(18,117,80,.12),rgba(18,117,80,.03));}
+.map-tile-score .maze-tile.is-selected{outline:4px solid #ef9f19;outline-offset:-5px;z-index:2}
+.visit-count{position:absolute;bottom:2px;right:2px;border-radius:10px;background:#087552;color:#fff;font-size:10px;padding:1px 5px;font-weight:800;pointer-events:none}
+.tile-judge-panel{padding:14px;margin-top:15px;background:#f1f6fc;border:1px solid #cbdff4;border-radius:11px;min-height:88px}
+.tile-judge-panel .context-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.tile-judge-panel .context-actions button{min-height:44px}
+.tile-judge-panel .context-actions button.done{background:#e2eee8;border-color:#83bba5;color:#136446}
+.tile-judge-panel .context-victims{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+.tile-judge-panel .context-victims button{padding:7px 9px;font-size:12px}
+.map-tile-score .maze-victim-marker{z-index:5}
+
+/* v2.7 integrated ranking table */
+#rankRows tr.top-1 td{background:#fff4ce}#rankRows tr.top-2 td{background:#ebf1f8}#rankRows tr.top-3 td{background:#f8e9df}
+#rankRows tr.top-1 td:first-child{border-left:5px solid #bb8b17}#rankRows tr.top-2 td:first-child{border-left:5px solid #8d9cae}#rankRows tr.top-3 td:first-child{border-left:5px solid #b57e55}
+.rank-emblem{font-size:18px;margin-right:5px}.round-excluded{background:#f2f3f5!important;color:#8a93a1;text-decoration:line-through}.round-normalized{display:block;color:#425872;font-size:11px}.round-excluded .round-normalized{text-decoration:line-through}
+.ranking-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}.ranking-progress{font-size:12px;color:#58708d;font-weight:700}
+@media (pointer:coarse){button{min-height:44px}.map-scroll{overscroll-behavior:contain}nav{overflow-x:auto;white-space:nowrap}nav button{flex-shrink:0}}
+.maze-victim-marker.color{background:#b88108;color:#fff;border:1px solid #fff}.maze-victim-marker.color.harmed{background:#ca2839}.maze-victim-marker.color.stable{background:#d6a400;color:#152338}.maze-victim-marker.color.unharmed{background:#16834c}.maze-victim-marker.color.N,.maze-victim-marker.color.S,.maze-victim-marker.color.E,.maze-victim-marker.color.W{font-weight:800}
+</style></head><body>
+<header><div class="top"><div><h1>RESCUE MAZE <span style="font-weight:400">/ Referee Scoring</span></h1><small>RoboCupJunior Rescue Maze Rules 2026 · Sections 5.5–6.1 · iPad 오프라인 v3.1</small></div><div class="row" style="align-items:center;gap:8px"><label for="leagueSelect" style="color:white;margin:0;font-weight:700">리그</label><select id="leagueSelect" style="max-width:158px;background:white;color:#132b46"><option value="secondary">Secondary</option><option value="primary">Primary</option></select><span id="onlineBadge" class="pill">로컬 데이터 확인 중</span></div></div><nav><button data-tab="ref" class="active">심판 채점</button><button data-tab="map">라운드 맵 편집</button><button data-tab="admin">관리자 · 순위</button><button data-tab="settings">설정 · 백업</button></nav></header>
+<main>
+<section id="ref"><div class="grid"><aside><div class="card"><h2>경기 선택</h2><label>팀명</label><select id="teamSelect"></select><div class="two" style="margin-top:11px"><div><label>Round</label><select id="roundSelect"></select></div><div><label>Field</label><input id="fieldInput" placeholder="M1"></div></div><label style="margin-top:11px">심판 이름</label><input id="refInput" placeholder="Referee"><div class="row" style="margin-top:13px"><button id="saveMeta" class="soft">기본정보 저장</button><span id="runStatus" class="pill">Draft</span></div></div>
+<details class="card noprint" id="manualScoring"><summary style="cursor:pointer;font-weight:700">고급 수동 판정 (맵에 누락된 항목만)</summary><div style="margin-top:14px"><h2>이벤트 기록</h2><div class="two"><div><label>타일 / 피해자 ID</label><input id="tileInput" placeholder="예: C4 / V1" autocomplete="off"></div><div><label>피해자 종류</label><select id="victimType"><option value="letter">Letter (Φ/Ψ/Ω)</option><option value="cognitive">Cognitive</option></select></div></div><div class="two" style="margin-top:10px"><div><label>피해자 타일</label><select id="victimTerrain"><option value="linear">Linear</option><option value="floating">Floating</option></select></div><div><label>상태</label><select id="victimSeverity"><option value="harmed">Harmed (Φ/2)</option><option value="stable">Stable (Ψ/1)</option><option value="unharmed">Unharmed (Ω/0)</option></select></div></div><div class="buttons" style="margin-top:12px"><button data-event="victim" class="green">피해자 식별</button><button data-event="kit">구조 키트 +1</button><button data-event="misid" class="danger">오인식 −5</button><button data-event="blue" class="soft">Blue Tile</button><button data-event="checkpoint">Silver CP</button><button data-event="bump">Speed Bump</button><button data-event="ramp">Ramp</button><button data-event="stair">Stairs</button><button data-event="lop" class="danger">LoP +1</button></div><div style="margin-top:10px"><button id="exitBtn" class="green" style="width:100%">Exit Bonus 조건 충족 (10초 점멸 확인)</button></div><div class="hr"></div><button id="undoBtn">↶ 마지막 판정 취소</button><p class="small muted">피해자 ID는 동일 피해자의 모든 기록에 동일하게 사용합니다. Blue Tile 재방문은 같은 타일 ID로 다시 입력합니다.</p></div></details><div class="card"><h2>공통 심판 판정</h2><div class="row"><button id="globalLoP" class="danger">LoP 기록</button><button id="globalMisid" class="danger">오인식 −5</button><button id="globalUndo" class="soft">↶ 마지막 입력 취소</button></div><p class="small muted">위 항목은 특정 타일의 종류와 무관합니다.</p></div></aside>
+<div><div class="card"><h2>실시간 점수 · 타이머</h2><div class="four"><div class="stat"><span>경기 제한시간 포함 경과</span><b id="timer">00:00</b></div><div class="stat greenish"><span>총점</span><b id="total">0</b></div><div class="stat"><span>LoP</span><b id="lopCount">0</b></div><div class="stat"><span>피해자 식별</span><b id="victimCount">0</b></div></div><div class="row" style="margin-top:15px"><button id="startBtn" class="green">경기 시작 · 8분 타이머</button><button id="endBtn" class="danger">캡틴 선언 종료</button><button id="timeoutBtn">시간 만료 확정</button><button id="reopenBtn" class="soft">확정 경기 다시 열기</button></div><p class="small muted">8분은 준비·캘리브레이션 포함. 종료 전에 판정과 실제 시간 확인 후 최종 확정하세요.</p><div id="scoreExplain" class="notice">현재 점수는 입력된 판정에 따라 자동 계산됩니다.</div></div>
+<div class="card"><h2>점수 상세</h2><div class="scroll"><table><tbody id="scoreRows"></tbody></table></div></div>
+<div class="card"><div class="row" style="justify-content:space-between"><h2>라운드 맵 참조</h2><span class="small muted">타일 클릭 → 방문 기록 + 해당 타일 판정</span></div><div class="map-scroll"><div id="refMapBoard" class="maze-grid map-tile-score"></div></div><p class="small muted" id="refMapInfo">현재 Round · Field와 연결된 저장 맵</p><div id="tileJudgePanel" class="tile-judge-panel" aria-live="polite"><b>맵의 타일을 클릭하세요.</b><p class="small muted">로봇이 실제로 타일을 방문할 때마다 클릭하면 방문 이력이 저장됩니다.</p></div></div><div class="card"><h2>경기 기록</h2><div class="events" id="eventLog">기록 없음</div><label style="margin-top:13px">심판 메모</label><textarea id="notesInput" placeholder="판정 근거, 특이사항 등"></textarea><button id="saveNotes" class="soft" style="margin-top:9px">메모 저장</button></div></div></div></section>
+
+<section id="map" hidden>
+<div class="card">
+ <div class="row" style="justify-content:space-between"><div><h2 style="margin-bottom:5px">Round Field Designer v3.2</h2><p class="small muted">라운드·경기장별 별도 맵 / 타일 클릭: 타일/피해자 배치 · 경계 클릭: 벽 설치/해제</p></div><div class="row noprint"><button id="mapNew">빈 맵 초기화</button><button id="mapCopy">선택한 저장 맵 복사</button><button class="primary" id="mapSave">맵 저장</button><button id="mapPrint">인쇄</button></div></div>
+ <div class="row noprint" style="padding:12px;margin:10px 0;background:#edf4fb;border:1px solid #d2e1f2;border-radius:10px;align-items:end">
+ <div style="min-width:140px;flex:1"><label for="copySourceLeague">복사할 원본 리그</label><select id="copySourceLeague"><option value="secondary">Secondary</option><option value="primary">Primary</option></select></div>
+ <div style="min-width:180px;flex:2"><label for="copySourceMap">복사할 저장된 맵 (라운드 / 필드)</label><select id="copySourceMap"><option value="">저장된 맵 불러오는 중...</option></select></div>
+ <button id="copyRefresh" type="button">목록 새로고침</button>
+ <div class="small muted" style="flex:3;min-width:190px">복사 대상은 현재 상단 리그와 아래 Round / Field입니다. 복사 후 반드시 <b>맵 저장</b>을 누르세요. 피해자 표시는 대상 리그에 맞게 변환됩니다.</div>
+ </div>
+ <div class="map-tools noprint">
+ <div><label>Round</label><select id="mapRound"></select></div>
+ <div><label>Field</label><select id="mapField"><option>M1</option><option>M2</option><option>M3</option><option>PRACTICE</option></select></div>
+ <div><label>가로 타일 수 (columns)</label><input type="number" id="mapWidth" min="2" max="16" value="8"></div>
+ <div><label>세로 타일 수 (rows)</label><input type="number" id="mapHeight" min="2" max="12" value="6"></div>
+ <div><label>수정 도구</label><select id="mapTool"><option value="tile">타일 유형 배치</option><option value="wall">벽 설치 / 해제</option><option value="victim">피해자 배치 / 제거</option></select></div>
+ <div><label>타일 종류</label><select id="mapTileKind"><option value="plain">Plain</option><option value="start">START</option><option value="silver">Silver checkpoint</option><option value="blue">Blue</option><option value="black">Black</option><option value="red">Red / Dangerous entry</option><option value="ramp_up">Ramp up</option><option value="upper">Upper level</option><option value="ramp_down">Ramp down</option><option value="stairs_up">Stairs up</option><option value="stairs_down">Stairs down</option><option value="bump">Speed bump</option><option value="obstacle">Obstacle</option><option value="debris">Debris</option></select></div>
+ <div><label>바닥 유형</label><div class="pill" style="padding:11px;background:#e6f5ed">자동 판정 · Linear / Floating</div></div>
+ <div><label>피해자 유형</label><select id="mapVictimType"><option value="letter">Letter victim</option><option value="cognitive">Cognitive target</option><option value="decoy">Decoy</option></select></div>
+ <div><label>피해자가 붙은 벽 방향</label><select id="mapVictimSide"><option value="N">North (위)</option><option value="E">East (오른쪽)</option><option value="S">South (아래)</option><option value="W">West (왼쪽)</option></select></div>
+ <div><label>Letter symbol</label><select id="mapSymbol"><option>Φ</option><option>Ψ</option><option>Ω</option></select></div>
+ <div><label>피해자 상태</label><select id="mapSeverity"><option value="harmed">Harmed</option><option value="stable">Stable</option><option value="unharmed">Unharmed</option></select></div>
+ </div>
+ <div class="row" style="margin:13px 0"><button id="mapResize" class="soft noprint">크기 적용</button><span class="pill" id="mapIdentity">Round 1 · M1</span><span id="mapStatus" class="map-status">편집 후 맵 저장을 눌러주세요</span></div>
+ <div class="map-layout"><div class="map-scroll"><div id="mapBoard" class="maze-grid"></div><div class="map-legend"><span>진한 선 = 설치한 벽</span><span>빈 경계 클릭 = 벽 배치</span><span>타일 내부 가장자리 = 해당 좌표의 피해자</span><span>리그별 Letter: Primary H/S/U · Secondary Φ/Ψ/Ω</span><span style="color:#b6384e">빨강 마커 = Letter</span><span style="color:#075ca8">파랑 마커 = Color(Primary) / Cognitive(Secondary)</span><span>점선 테두리 = Floating(자동)</span><span>D = Decoy</span><span>Dead End = 벽으로 형성된 막다른 통로(별도 득점 없음)</span></div></div>
+ <div class="map-side"><div class="card"><h3>사용 방법</h3><p class="small">① Round / Field 선택<br>② 가로×세로 타일 수 지정<br>③ <b>타일 유형 배치</b> → 타일 중앙 클릭<br>④ <b>벽</b> → 경계선 클릭<br>⑤ <b>피해자</b> → 방향 선택 후 해당 타일 내부 클릭<br>⑥ 맵 저장</p><p class="small muted">피해자 마커는 해당 타일 내부에 붙은 벽 방향에 표시됩니다(예: C3:N). 해당 타일에서 같은 방향을 다시 클릭하면 피해자만 제거되고 벽은 유지됩니다. 벽과 마커는 별개이며, 같은 특수 타일을 다시 클릭하면 해제됩니다.</p></div><div class="card"><h3>배치 통계</h3><div id="mapStats" class="small"></div></div><div class="card"><h3>필드 설명</h3><textarea id="mapNotes" placeholder="설계 지침, 위험 구역 입구/출구, 특수 지형 설명"></textarea><p class="small muted">편집 중 맵은 자동 저장되지 않습니다. 반드시 ‘맵 저장’을 누르세요.</p></div><div class="notice" id="mapWarnings">유효성 검사 메시지가 여기에 표시됩니다.</div><p class="small muted">Floating/Linear 판정은 2D 벽 따라가기 시뮬레이션입니다. Black Tile은 가상 벽으로 반영하며, 복층·실제 통로 연결은 심판이 확인해야 합니다.</p></div></div>
+</div></section>
+<section id="admin" hidden><div class="card"><div class="ranking-heading"><div><h2 style="margin:0">전체 랭킹표</h2><span class="ranking-progress" id="rankProgress">집계 대기</span></div><div class="row noprint"><button id="exportCsvBtn">순위 CSV 다운로드</button><button onclick="window.print()">인쇄</button><button id="refreshBtn">새로고침</button></div></div><div class="notice" id="rankNotice" style="margin-top:12px">라운드별 최고점으로 정규화합니다. 종료되지 않은 경기는 잠정 집계입니다.</div><div class="scroll" style="margin-top:15px"><table><thead id="rankHead"></thead><tbody id="rankRows"></tbody></table></div></div><div class="card"><h2>라운드별 최고점</h2><div id="roundBest" class="row"></div></div><div class="card"><h2>Rubrics / Technical 입력</h2><div class="notice">공식 60/20/20 순위를 사용하려면 각 팀의 TDP · Video · Poster · Technical 점수를 먼저 입력해야 합니다. 기술 챌린지를 하지 않은 대회는 관리자 설정에서 별도 비율을 선택하세요.</div><div class="two" style="margin-top:15px"><div><label>팀</label><select id="rubricTeam"></select></div><div></div></div><div class="four" style="margin-top:12px"><div><label>TDP</label><input id="tdpInput" type="number" step="any" min="0"></div><div><label>Video</label><input id="videoInput" type="number" step="any" min="0"></div><div><label>Poster</label><input id="posterInput" type="number" step="any" min="0"></div><div><label>Technical</label><input id="techInput" type="number" step="any" min="0"></div></div><button id="saveRubric" class="primary" style="margin-top:11px">평가 점수 저장</button></div></section>
+<section id="settings" hidden><div class="card"><h2>대회 설정</h2><div class="notice">기본값은 17팀 · 4라운드 · 최저 정규화 라운드 1개 제외입니다. 최저 라운드 제외 수와 Technical Challenge 대체 비율은 운영진 확정 사항에 따라 변경하세요.</div><div class="three" style="margin-top:15px"><div><label>라운드 수</label><input type="number" min="1" max="12" id="roundCount"></div><div><label>제외할 최저 라운드 수</label><input type="number" min="0" max="11" id="omitCount"></div><div><label>최종 순위 산정</label><select id="rankMode"><option value="field">경기장 점수만 (100%) — 시연/운영 선택</option><option value="field_rubrics">경기 75% + Rubrics 25% — 별도 운영안</option><option value="official">공식 60% + Rubrics 20% + Technical 20%</option></select></div></div><label style="margin-top:15px">참가팀 (줄마다 한 팀)</label><textarea id="teamsInput" rows="10" style="min-height:240px"></textarea><button id="saveSettings" class="primary" style="margin-top:11px">대회 설정 저장</button></div><div class="card"><h2>백업 및 복원</h2><p>기록은 <b>이 아이패드의 Safari 웹앱 저장소(IndexedDB)</b>에 저장됩니다. 기기 삭제·Safari 데이터 삭제·저장소 정리 시 기록이 사라질 수 있으므로 대회 후 JSON 백업을 파일 앱에 저장하세요.</p><button class="primary" id="exportJsonBtn">모든 데이터 JSON 백업</button><div class="hr"></div><label>백업 JSON 복원 (기존 기록 전체 교체)</label><input id="restoreFile" type="file" accept=".json,application/json"><button id="restoreBtn" class="danger" style="margin-top:10px">백업으로 전체 복원</button></div><div class="notice">오프라인 단독 사용 전용입니다. 로그인 기능은 없으며, 데이터는 해당 기기에만 저장됩니다. 기기간 자동 동기화는 지원하지 않습니다. 대회 시작 전 비행기 모드에서 반드시 테스트하세요.</div></section>
+</main><div id="toast"></div><script>
+/* Rescue Maze v3.2 bundled offline.js; prevents mismatched JS files in iPad cache */
+'use strict';
+/* iPad-only, offline replacement for the Python JSON API. No remote requests. */
+const OfflineStore=(()=>{
+ const TEAMS=['Robo Rakshak','Circuit Seekers','PCMS-LTK','Theseus','SERŠ TEAM','Prosto Binom','PCMS-MAZE','Azcrab','PCMS-ET','Pathfinders','VOLT','Pauchok','Team Kairo','ArteVictory-Binom','TECH X','GCE-1','Impulse Basil'];
+ let currentLeague='secondary';const getLeague=()=>currentLeague;const setLeague=value=>{if(!['primary','secondary'].includes(value))throw Error('리그 오류');currentLeague=value};const storageKey=()=>currentLeague==='secondary'?'main':'main_primary';
+ const defaultData=()=>({settings:{rounds:4,omit_worst:1,ranking_mode:'field',time_limit:480,weights:{field:60,rubrics:20,technical:20},teams:currentLeague==='primary'?['Primary Team 1']:TEAMS},runs:[],rubrics:{},maps:[]});
+ let dbPromise,serial=Promise.resolve(),seed=0;
+ const deep=x=>JSON.parse(JSON.stringify(x));
+ const now=()=>new Date().toISOString();
+ function open(){if(!('indexedDB' in window))return Promise.reject(Error('이 브라우저에는 IndexedDB가 없습니다'));
+  return dbPromise ||= new Promise((resolve,reject)=>{const req=indexedDB.open('RescueMazeOfflineV3',1);req.onupgradeneeded=()=>req.result.createObjectStore('content');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});
+ }
+ async function read(){const db=await open();return new Promise((resolve,reject)=>{const t=db.transaction('content','readonly'),r=t.objectStore('content').get(storageKey());r.onsuccess=()=>resolve(r.result||defaultData());r.onerror=()=>reject(r.error)})}
+ async function getMapsFromLeague(league){if(!['primary','secondary'].includes(league))throw Error('리그 오류');const db=await open(),key=league==='secondary'?'main':'main_primary';return new Promise((resolve,reject)=>{const t=db.transaction('content','readonly'),r=t.objectStore('content').get(key);r.onsuccess=()=>resolve(deep(r.result?.maps||[]));r.onerror=()=>reject(r.error)})}
+ async function write(obj){const db=await open();return new Promise((resolve,reject)=>{const t=db.transaction('content','readwrite');t.objectStore('content').put(obj,storageKey());t.oncomplete=()=>resolve();t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error)})}
+ const fail=s=>{throw Error(s)};
+ const activeEvents=r=>{const undo=new Set((r.events||[]).filter(e=>e.kind==='undo').map(e=>e.target));return (r.events||[]).filter(e=>e.kind!=='undo'&&!undo.has(e.id))};
+ function score(run){const victims={},blue={},check=new Set(),bumps=new Set(),ramps=new Set(),stairs=new Set(),errors=[];let lop=0,mis=0,exit=false;
+  for(const e of activeEvents(run)){const k=e.kind,t=String(e.tile||'').trim();
+   if(k==='victim'){if(!(t in victims))victims[t]={type:e.type||'letter',terrain:e.terrain||'linear',severity:e.severity||'stable',kits:0}}
+   else if(k==='kit'){if(!(t in victims)){errors.push('피해자 식별 없이 구조 키트 기록: '+t);continue}const v=victims[t],mx={harmed:2,stable:1,unharmed:0}[v.severity]||0;if(v.kits<mx)v.kits++}
+   else if(k==='blue')blue[t]=(blue[t]||0)+1;
+   else if(k==='checkpoint')check.add(t);
+   else if(k==='bump')bumps.add(t);
+   else if(k==='ramp')ramps.add(t);
+   else if(k==='stair')stairs.add(t);
+   else if(k==='lop')lop++;
+   else if(k==='misid')mis++;
+   else if(k==='exit')exit=true;
+  }
+  const items=Object.values(victims),v=items.reduce((a,x)=>a+(currentLeague==='primary'?(x.type==='letter'?10:5):(x.type==='letter'?5:10))*(x.terrain==='floating'?3:1),0),kits=items.reduce((a,x)=>a+(x.kits===0?0:x.kits===1?10:30),0),bl=Object.values(blue).reduce((a,n)=>a+Math.max(0,30-10*(n-1)),0),terrain=5*bumps.size+10*(ramps.size+stairs.size+check.size),svi=items.length,srd=items.reduce((a,x)=>a+x.kits,0),sbv=Object.keys(blue).length,reliability=Math.max(0,10*svi+10*srd+10*sbv-15*lop),exitpoints=exit?10*svi+10*sbv+5*(stairs.size+ramps.size):0,penalties=5*mis,total=Math.max(0,v+kits+bl+terrain+reliability+exitpoints-penalties);
+  return {victim:v,kits,blue:bl,terrain,reliability,exit:exitpoints,misid_penalty:penalties,total,victim_count:svi,kit_count:srd,blue_unique:sbv,lop_count:lop,misid_count:mis,details:victims,blue_visits:blue,checkpoint_count:check.size,bump_count:bumps.size,ramp_count:ramps.size,stair_count:stairs.size,errors};
+ }
+ function ranking(settings,runs,rubrics){const teams=settings.teams,nr=settings.rounds,omit=Math.min(settings.omit_worst,nr-1),bestByRound={};for(let r=1;r<=nr;r++)bestByRound[r]=Math.max(0,...runs.filter(x=>x.round===r&&x.status==='final').map(x=>score(x).total));
+  const best={};for(const k of ['tdp','video','poster','technical'])best[k]=Math.max(0,...Object.values(rubrics).map(x=>Number(x?.[k]||0)));
+  const result=teams.map(team=>{const raw=[],normalized=[];for(let round=1;round<=nr;round++){const run=runs.find(x=>x.team===team&&x.round===round&&x.status==='final');const value=run?score(run).total:null;raw.push(value);normalized.push(value===null?null:bestByRound[round]?value/bestByRound[round]:0)}
+    const eligible=normalized.every(v=>v!==null),kept=normalized.filter(v=>v!==null).sort((a,b)=>a-b).slice(omit),field=kept.length===nr-omit?kept.reduce((a,b)=>a+b,0)/kept.length:null;
+    const rr=rubrics[team]||{},have=['tdp','video','poster'].every(k=>rr[k]!==undefined&&rr[k]!==null),norm=k=>best[k]?rr[k]/best[k]:0;
+    const rubricsScore=have?.6*norm('tdp')+.2*norm('video')+.2*norm('poster'):null,tech=rr.technical!==undefined&&rr.technical!==null?norm('technical'):null,mode=settings.ranking_mode||'field';
+    const ready=eligible&&(mode==='field'||(rubricsScore!==null&&(mode==='field_rubrics'||tech!==null)));
+    const final=ready?(mode==='field'?field:mode==='field_rubrics'?.75*field+.25*rubricsScore:.6*field+.2*rubricsScore+.2*tech):null;
+    return {team,raw,normalized,field,rubrics:rubricsScore,technical:tech,final,ready};
+  });
+  result.sort((a,b)=>(a.final===null)-(b.final===null)||(b.final||0)-(a.final||0)||(b.field||0)-(a.field||0)||a.team.localeCompare(b.team));let last=null,rank=0;result.forEach((r,i)=>{if(r.final===null){r.rank=null;return}const key=[r.final.toFixed(10),r.field.toFixed(10)].join('|');if(last!==key){last=key;rank=i+1}r.rank=rank});
+  return {teams:result,round_best:bestByRound,rubric_best:best};
+ }
+ function liveLeaderboard(settings,runs){const teams=settings.teams,nr=settings.rounds,omit=settings.omit_worst||0,valid=new Map();for(const run of runs)if(run.status==='final'&&teams.includes(run.team)&&run.round>=1&&run.round<=nr)valid.set(run.team+'\u001f'+run.round,score(run).total);
+  const best={},counts={},complete=[];for(let r=1;r<=nr;r++){const scores=teams.map(t=>valid.get(t+'\u001f'+r)).filter(v=>v!==undefined);best[r]=Math.max(0,...scores);counts[r]=scores.length;if(scores.length===teams.length&&teams.length)complete.push(r)}
+  const result=teams.map(team=>{const raw=[],normalized=[];for(let r=1;r<=nr;r++){const val=valid.get(team+'\u001f'+r);raw.push(val===undefined?null:val);normalized.push(val===undefined?null:(best[r]?val/best[r]:0))}const filled=normalized.filter(v=>v!==null),drop=filled.length===nr?Math.min(omit,nr-1):0,sorted=normalized.map((v,i)=>({v,i})).filter(x=>x.v!==null).sort((a,b)=>a.v-b.v||a.i-b.i),kept=sorted.slice(drop),provisional=kept.length?kept.reduce((a,x)=>a+x.v,0)/kept.length:null;return {team,raw,completed:filled.length,provisional,all_complete:filled.length===nr,excluded:drop,normalized,excluded_rounds:sorted.slice(0,drop).map(x=>x.i+1)}});
+  result.sort((a,b)=>(a.provisional===null)-(b.provisional===null)||(b.provisional||0)-(a.provisional||0)||b.completed-a.completed||a.team.localeCompare(b.team));let last=null,rank=0;result.forEach((r,i)=>{if(r.provisional===null){r.rank=null;return}const key=r.provisional.toFixed(10)+'|'+r.completed;if(last!==key){last=key;rank=i+1}r.rank=rank});
+  const boards={};for(let rnd=1;rnd<=nr;rnd++){const rows=teams.filter(t=>valid.has(t+'\u001f'+rnd)).map(t=>({team:t,score:valid.get(t+'\u001f'+rnd),normalized:best[rnd]?valid.get(t+'\u001f'+rnd)/best[rnd]:0})).sort((a,b)=>b.score-a.score||a.team.localeCompare(b.team));let prev=null,prevRank=0;rows.forEach((v,i)=>{if(v.score!==prev){prev=v.score;prevRank=i+1}v.rank=prevRank});boards[String(rnd)]={rows,finished:counts[rnd],total:teams.length,complete:complete.includes(rnd),best:best[rnd]}}
+  return {teams:result,rounds:boards,finalized_runs:valid.size,possible_runs:teams.length*nr,fully_completed_rounds:complete,all_rounds_complete:complete.length===nr};
+ }
+ const runDefault=(team,round)=>({team,round,events:[],started_at:null,ended_at:null,end_reason:null,end_elapsed:null,field:'M1',referee:'',notes:'',status:'draft',updated_at:now()});
+ function validateMap(m,rounds){if(!m||typeof m!=='object')fail('맵 데이터 오류');const r=Number(m.round),f=String(m.field||'').toUpperCase(),w=Number(m.width),h=Number(m.height);if(!Number.isInteger(r)||r<1||r>rounds||!/^[A-Z0-9_-]{1,12}$/.test(f)||!Number.isInteger(w)||w<2||w>16||!Number.isInteger(h)||h<2||h>12)fail('맵 크기 또는 라운드 오류');for(const k of ['tiles','walls','victims'])if(!m[k]||typeof m[k]!=='object'||Array.isArray(m[k]))fail('맵 '+k+' 형식 오류');return {...deep(m),round:r,field:f,width:w,height:h,updated_at:now()}}
+ const key=(team,round)=>team+'\u001f'+round;
+ function apply(data,path,body){const s=data.settings,run=(team,round)=>{let r=data.runs.find(x=>x.team===team&&x.round===round);if(!r){r=runDefault(team,round);data.runs.push(r)}return r};
+  if(path==='/api/settings'){const teams=body.teams,rounds=Number(body.rounds),omit=Number(body.omit_worst),mode=body.ranking_mode;if(!Array.isArray(teams)||!teams.length||teams.length>100||teams.some(t=>typeof t!=='string'||!t.trim()||t.length>100)||new Set(teams).size!==teams.length||!(rounds>=1&&rounds<=12&&Number.isInteger(rounds))||!(omit>=0&&omit<rounds&&Number.isInteger(omit))||!['field','field_rubrics','official'].includes(mode))fail('대회 설정 값 오류');Object.assign(s,{teams,rounds,omit_worst:omit,ranking_mode:mode});return {ok:true}}
+  if(path==='/api/map'){const m=validateMap(body.map,s.rounds),index=data.maps.findIndex(x=>x.round===m.round&&x.field===m.field);if(index<0)data.maps.push(m);else data.maps[index]=m;return {ok:true,map:m}}
+  if(path==='/api/rubrics'){if(!s.teams.includes(body.team))fail('등록되지 않은 팀');const rr={};for(const k of ['tdp','video','poster','technical']){const v=body[k];rr[k]=v===''||v===null||v===undefined?null:Number(v);if(rr[k]!==null&&(!Number.isFinite(rr[k])||rr[k]<0||rr[k]>100000))fail('평가 점수 범위 오류')}data.rubrics[body.team]=rr;return {ok:true}}
+  if(path==='/api/import'){if(body.confirm!=='RESTORE')fail('복원 확인 문자열 필요');const src=body.backup;if(!src||!src.settings||!Array.isArray(src.settings.teams)||!Array.isArray(src.runs)||!Array.isArray(src.maps)||!src.rubrics||typeof src.rubrics!=='object')fail('JSON 백업 형식 오류');const ss=src.settings;if(!Number.isInteger(ss.rounds)||ss.rounds<1||ss.rounds>12||!Number.isInteger(ss.omit_worst)||ss.omit_worst<0||ss.omit_worst>=ss.rounds)fail('복원할 대회 설정 오류');const maps=src.maps.map(m=>validateMap(m,ss.rounds));if(src.runs.some(r=>!r.team||!Number.isInteger(r.round)||!Array.isArray(r.events)))fail('경기 기록 형식 오류');data.settings=deep(ss);data.runs=deep(src.runs);data.rubrics=deep(src.rubrics);data.maps=maps;return {ok:true}}
+  if(['/api/action','/api/runmeta','/api/end','/api/reopen'].includes(path)){
+   const t=body.team,r=Number(body.round);if(!s.teams.includes(t)||!Number.isInteger(r)||r<1||r>s.rounds)fail('팀 또는 라운드 오류');const x=run(t,r);
+   if(path==='/api/runmeta'){if(x.status==='final')fail('확정된 경기는 다시 열어야 합니다');for(const k of ['field','referee','notes'])if(k in body)x[k]=String(body[k]).slice(0,2000);x.updated_at=now();return {run:x,score:score(x)}}
+   if(path==='/api/reopen'){x.status='active';x.ended_at=null;x.end_reason=null;x.end_elapsed=null;x.updated_at=now();return {run:x,score:score(x)}}
+   if(x.status==='final')fail('경기 확정 상태: 먼저 재열기 하세요');
+   if(path==='/api/end'){if(!['captain','timeout','exit'].includes(body.reason)||!Number.isInteger(Number(body.elapsed))||body.elapsed<0||body.elapsed>480)fail('종료 사유 또는 시간 오류');if(body.reason==='exit'&&!activeEvents(x).some(e=>e.kind==='exit'))fail('Exit Bonus를 먼저 기록하세요');Object.assign(x,{ended_at:now(),end_reason:body.reason,end_elapsed:Number(body.elapsed),status:'final',updated_at:now()});return {run:x,score:score(x)}}
+   const k=body.kind,valid=['start','visit','victim','kit','blue','checkpoint','bump','ramp','stair','lop','misid','exit','undo'];if(!valid.includes(k))fail('이벤트 종류 오류');
+   if(k==='start'){if(x.started_at)fail('이미 시작한 경기');x.started_at=now();x.status='active';x.updated_at=now();return {run:x,score:score(x)}}
+   if(!x.started_at)fail('경기 시작 버튼을 먼저 누르세요');
+   const current=activeEvents(x);let event;
+   if(k==='undo'){if(!current.length)fail('취소할 이벤트가 없습니다');event={id:String(++seed)+'-'+Date.now(),kind:'undo',target:current[current.length-1].id,at:now()}}
+   else{const tile=String(body.tile||'').trim().toUpperCase();if(['visit','victim','kit','blue','checkpoint','bump','ramp','stair'].includes(k)&&!tile)fail('타일 또는 피해자 ID를 입력하세요');
+    if(k==='visit'){if(!/^[A-P](?:[1-9]|1[0-2])$/.test(tile))fail('방문 좌표 형식 오류');const m=data.maps.find(m=>m.round===r&&m.field===(x.field||'M1'));if(!m)fail('현재 라운드/필드 맵을 먼저 저장하세요');if(tile.charCodeAt(0)-65>=m.width||Number(tile.slice(1))>m.height)fail('맵 범위 밖 좌표입니다')}
+    if(k==='victim'){if(current.some(e=>e.kind==='victim'&&e.tile===tile))fail('이미 식별한 피해자 ID입니다');if(!['letter',currentLeague==='primary'?'color':'cognitive'].includes(body.type)||!['linear','floating'].includes(body.terrain)||!['harmed','stable','unharmed'].includes(body.severity))fail('피해자 항목 오류')}
+    if(k==='kit'){const v=score(x).details[tile];if(!v)fail('먼저 피해자를 식별해야 합니다');if(v.kits>={harmed:2,stable:1,unharmed:0}[v.severity])fail('해당 피해자 구조 키트 최대치 도달')}
+    if(['checkpoint','bump','ramp','stair'].includes(k)&&current.some(e=>e.kind===k&&e.tile===tile))fail('이미 득점한 동일 타일입니다');if(k==='exit'&&current.some(e=>e.kind==='exit'))fail('이미 Exit Bonus 기록됨');
+    event={id:String(++seed)+'-'+Date.now(),kind:k,at:now(),tile,type:body.type,terrain:body.terrain,severity:body.severity,reason:String(body.reason||'').slice(0,100)};
+   }
+   x.events.push(event);x.updated_at=now();return {run:x,score:score(x)};
+  }
+  fail('지원하지 않는 오프라인 요청: '+path);
+ }
+ function snapshot(data){const s=data.settings,runs=data.runs.map(x=>({...x,score:score(x)}));return {settings:s,runs,rubrics:data.rubrics,maps:data.maps,ranking:ranking(s,data.runs,data.rubrics),leaderboard:liveLeaderboard(s,data.runs),server_time:now()}}
+ async function api(path,body){if(path==='/api/state')return snapshot(await read());if(path==='/api/export')return read();if(!body)fail('지원하지 않는 조회 요청');const job=serial.then(async()=>{const data=await read();const result=apply(data,path,body);await write(data);return deep(result)});serial=job.catch(()=>{});return job}
+ function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
+ async function downloadJSON(){const data=await read();download(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),'rescue_maze_'+currentLeague+'_backup_'+new Date().toISOString().slice(0,10)+'.json')}
+ function csvcell(v){let str=String(v??'');return /[",\r\n]/.test(str)?'"'+str.replace(/"/g,'""')+'"':str}
+ async function downloadCSV(){const data=await read(),rank=ranking(data.settings,data.runs,data.rubrics),live=liveLeaderboard(data.settings,data.runs),lm=Object.fromEntries(live.teams.map(t=>[t.team,t]));const nr=data.settings.rounds,rows=[['Rank','Team',...Array.from({length:nr},(_,i)=>'R'+(i+1)+' raw'),...Array.from({length:nr},(_,i)=>'R'+(i+1)+' normalized'),'Excluded round','Normalized field average','Rubrics','Technical','Final','Completed','Provisional rank','Provisional average']];for(const r of rank.teams){const l=lm[r.team];rows.push([r.rank??l.rank,r.team,...r.raw,...r.normalized,l.excluded_rounds.map(n=>'R'+n).join(', '),r.field,r.rubrics,r.technical,r.final,r.ready,l.rank,l.provisional])}download(new Blob(['\ufeff'+rows.map(x=>x.map(csvcell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),'maze_rankings_'+currentLeague+'.csv')}
+ return {api,downloadJSON,downloadCSV,score,ranking,liveLeaderboard,setLeague,getLeague,getMapsFromLeague};
+})();
+
+</script><script>
+/* Rescue Maze v3.2 bundled map.js; prevents mismatched JS files in iPad cache */
+'use strict';
+/* Round-scoped map editor. Uses the parent page's API and scoring state. */
+window.MazeMap=(()=>{
+ let draft=null,dirty=false,entered=false,getState=()=>null,afterSave=()=>{};
+ const $=id=>document.getElementById(id);
+ const labels={plain:'Plain',start:'START',silver:'Silver CP',blue:'Blue',black:'Black',red:'DZ entry',deadend:'Dead end (old annotation)',ramp_up:'Ramp ↑',ramp_down:'Ramp ↓',stairs_up:'Stairs ↑',stairs_down:'Stairs ↓',upper:'Upper',bump:'Bump',obstacle:'Obstacle',debris:'Debris'};
+ const clone=x=>JSON.parse(JSON.stringify(x));
+ const empty=(round,field,width=8,height=6)=>({round:Number(round),field,width,height,tiles:{},walls:{},victims:{},notes:''});
+ const pos=(x,y)=>String.fromCharCode(65+x)+(y+1);
+ const wallKey=(x,y,dir)=>dir==='N'?`H:${x}:${y}`:dir==='S'?`H:${x}:${y+1}`:dir==='W'?`V:${x}:${y}`:`V:${x+1}:${y}`;
+ const wallRef=(x,y,dir)=>`${pos(x,y)}:${dir}`;
+ // Official 2026 §3.3: a linear tile leads back to START using a consistent
+ // left-hand or right-hand wall following strategy. Black tiles are virtual walls.
+ // We test every initial direction for each tile; when neither hand can reach
+ // the starting tile without repeating a position+heading state, it is floating.
+ // This is a 2-D maze preview; multi-level connectivity requires referee review.
+ const HEADINGS=[[-1,0,'W'],[0,-1,'N'],[1,0,'E'],[0,1,'S']]; // counter-clockwise order: W,N,E,S
+ function computeFloors(m){
+   const start=Object.keys(m.tiles).find(k=>m.tiles[k]?.kind==='start');
+   const types={},w=m.width,h=m.height;
+   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+     const id=pos(x,y);if(!start){types[id]='unverified';continue;}
+     if(m.tiles[id]?.kind==='black'){types[id]='blocked';continue;}
+     if(id===start){types[id]='linear';continue;}
+     let reaches=false;
+     for(const hand of [-1,1])for(let init=0;init<4&&!reaches;init++){
+       let cx=x,cy=y,d=init;const visited=new Set();
+       for(let i=0;i<w*h*4+4;i++){
+         if(pos(cx,cy)===start){reaches=true;break;}
+         const state=`${cx},${cy},${d}`;if(visited.has(state))break;visited.add(state);
+         const preference=hand===-1?[1,0,3,2]:[3,0,1,2];
+         let moved=false;
+         for(const turn of preference){
+           const nd=(d+turn)%4,[dx,dy,edge]=HEADINGS[nd],nx=cx+dx,ny=cy+dy;
+           if(nx<0||nx>=w||ny<0||ny>=h||m.walls[wallKey(cx,cy,edge)]||m.tiles[pos(nx,ny)]?.kind==='black')continue;
+           cx=nx;cy=ny;d=nd;moved=true;break;
+         }
+         if(!moved)break;
+       }
+     }
+     types[id]=reaches?'linear':'floating';
+   }
+   return types;
+ }
+ function syncFloors(m){
+   const types=computeFloors(m);for(const [id,info] of Object.entries(m.tiles)){
+     if(info.kind==='black')continue;
+     info.floor=types[id]==='floating'?'floating':'linear';
+   }
+   return types;
+ }
+
+ const victimsOnEdge=(m,key)=>Object.entries(m.victims).filter(([k,v])=>{let [loc,d]=k.split(':'),x=loc.charCodeAt(0)-65,y=Number(loc.slice(1))-1;return wallKey(x,y,d)===key});
+ const edgeInfo=(m,k)=>{const v=victimsOnEdge(m,k);return v.length?v[0][1].type==='decoy'?'D':v[0][1].type==='cognitive'?'C':v[0][1].type==='color'?'●':v[0][1].symbol:''};
+ const note=t=>{$('mapStatus').textContent=t};
+ const mark=()=>{dirty=true;note('저장하지 않은 변경사항이 있습니다')};
+ function find(s,r,f){return (s?.maps||[]).find(m=>Number(m.round)===Number(r)&&m.field===f)}
+ function rounds(s){const el=$('mapRound'),r=el.value||'1';el.innerHTML=Array.from({length:s.settings.rounds},(_,i)=>`<option value="${i+1}">Round ${i+1}</option>`).join('');el.value=Number(r)>s.settings.rounds?'1':r;}
+ function choose(load=true){if(load&&dirty&&!confirm('저장하지 않은 맵 변경사항을 버리고 이동할까요?'))return false;
+  const s=getState();if(!s)return false;let r=Number($('mapRound').value||1),f=$('mapField').value;
+  draft=clone(find(s,r,f)||empty(r,f));syncFloors(draft);dirty=false;
+  $('mapWidth').value=draft.width;$('mapHeight').value=draft.height;$('mapNotes').value=draft.notes||'';
+  note(find(s,r,f)?'기기에 저장된 맵을 불러왔습니다':'아직 맵이 없는 Round/Field입니다. 새 맵을 작성하세요');draw();return true;
+ }
+ function changeField(){if(!choose()){$('mapRound').value=draft.round;$('mapField').value=draft.field;}}
+ function drawBoard(m,node,{readonly=false,onCell=null,onWall=null,unit=69,visits={},selectedTile=null}={}){
+   if(!m){node.innerHTML='<p class="small muted">맵이 없습니다. 맵 편집기에서 먼저 저장하세요.</p>';node.style.display='block';return}
+   const w=m.width,h=m.height,floors=computeFloors(m);node.innerHTML='';node.style.display='grid';node.style.setProperty('--cols',w);node.style.setProperty('--rows',h);node.style.setProperty('--unit',unit+'px');
+   const fragment=document.createDocumentFragment();
+   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+     const id=pos(x,y),info=m.tiles[id]||{kind:'plain'},floor=floors[id],b=document.createElement('button');
+     b.type='button';b.className=`maze-tile ${info.kind} ${floor==='floating'?'is-floating':''} ${visits[id]?'has-visit':''} ${selectedTile===id?'is-selected':''}`;b.title=`${id} · ${labels[info.kind]||info.kind} · ${floor}`;
+     b.innerHTML=`<span class="coord">${id}</span><span class="kind">${labels[info.kind]||info.kind}</span><span class="small">${floor==='floating'?'Floating':floor==='unverified'?'START 필요':''}</span>${visits[id]?`<span class="visit-count" title="방문 ${visits[id]}회">${visits[id]}회</span>`:''}`;
+     // Place markers on the INSIDE of the tile to which the victim belongs.
+     // The adjacent canonical wall is a separate layer, and stays visibly black.
+     for(const side of ['N','E','S','W']){
+       const loc=`${id}:${side}`,v=m.victims[loc];if(!v)continue;
+       const symbol=v.type==='letter'?(v.symbol||'L'):v.type==='cognitive'?'C':v.type==='color'?({harmed:'R',stable:'Y',unharmed:'G'}[v.severity]||'?'):'D';
+       const marker=document.createElement('span');marker.className=`maze-victim-marker ${v.type} ${v.severity||''} ${side}`;
+       marker.textContent=symbol;marker.title=`${loc} · ${v.type} · ${v.severity||''}`;
+       marker.onclick=e=>{
+         e.stopPropagation();
+         if(readonly){onWall?.(loc);return;}
+         if($('mapTool').value!=='victim'){$('mapTool').value='victim';$('mapVictimSide').value=side;note(`${loc}: 피해자 도구로 전환했습니다. 다시 클릭해 제거하세요.`);return;}
+         delete draft.victims[loc];syncFloors(draft);mark();draw();
+       };
+       b.appendChild(marker);
+     }
+     b.onclick=()=>{if(readonly){onCell?.(id);return}
+      if($('mapTool').value==='victim'){
+        const side=$('mapVictimSide').value,loc=`${id}:${side}`,type=$('mapVictimType').value;
+        if(draft.victims[loc]){delete draft.victims[loc];}
+        else {
+          if(info.kind==='black'||info.kind==='blue'||info.kind==='silver'||info.kind==='red'||['ramp_up','ramp_down','stairs_up','stairs_down','bump'].includes(info.kind)){
+            note(`${id}: 공식 규정상 이 타일을 향한 벽에는 피해자를 배치할 수 없습니다.`);return;
+          }
+          const symbol=$('mapSymbol').value;
+          const severity=type==='letter'?({'Φ':'harmed','Ψ':'stable','Ω':'unharmed','H':'harmed','S':'stable','U':'unharmed'}[symbol]):$('mapSeverity').value;
+          draft.walls[wallKey(x,y,side)]=true;
+          draft.victims[loc]={type,symbol,severity};
+        }
+        syncFloors(draft);mark();draw();return;
+      }
+      if($('mapTool').value!=='tile'){$('mapTool').value='tile';note('타일 도구로 전환했습니다. 다시 클릭하면 배치됩니다.');return}
+      const kind=$('mapTileKind').value;
+      // Re-clicking with the same tile tool clears any existing special tile.
+      if(draft.tiles[id]?.kind===kind||kind==='plain')delete draft.tiles[id];
+      else{if(kind==='start')for(const [k,v] of Object.entries(draft.tiles))if(v.kind==='start')delete draft.tiles[k];draft.tiles[id]={kind,floor:'linear'};}
+      syncFloors(draft);mark();draw();};fragment.appendChild(b);
+   }
+   node.appendChild(fragment);
+   const addEdge=(k,horizontal,x,y)=>{
+     const b=document.createElement('button');b.type='button';b.className=`map-edge ${horizontal?'h':'v'} ${m.walls[k]?'wall':''}`;
+     b.setAttribute('aria-label',k+(m.walls[k]?' 벽 있음':' 벽 없음'));b.title=k+(m.walls[k]?' · Wall':'')+(edgeInfo(m,k)?' · Victim '+edgeInfo(m,k):'');
+     b.style.left=(x*unit)+'px';b.style.top=(y*unit)+'px';if(readonly){b.disabled=true}
+     b.onclick=()=>{
+       if(readonly){onWall?.(victimsOnEdge(m,k)[0]?.[0]);return;}
+       let tool=$('mapTool').value;
+       if(tool==='tile'){$('mapTool').value='wall';note('벽 도구로 전환했습니다. 다시 클릭하면 벽을 변경합니다.');return}
+       if(tool==='wall') {if(draft.walls[k]){delete draft.walls[k]; for(const [loc] of victimsOnEdge(draft,k))delete draft.victims[loc];}else draft.walls[k]=true;syncFloors(draft);mark();draw();return;}
+       if(tool==='victim'){note('피해자는 벽이 아닌 해당 타일 내부를 클릭하고 방향(N/E/S/W)을 선택하세요.')}
+     };node.appendChild(b);
+   };
+   // Use exactly one canonical edge per boundary; exterior edge clicks are supported.
+   for(let y=0;y<=h;y++)for(let x=0;x<w;x++)addEdge(`H:${x}:${y}`,true,x,y);
+   for(let y=0;y<h;y++)for(let x=0;x<=w;x++)addEdge(`V:${x}:${y}`,false,x,y);
+ }
+ function findRepresentative(k,m){const [axis,xs,ys]=k.split(':'),x=+xs,y=+ys;
+   if(axis==='H')return y<m.height?`${pos(x,y)}:N`:y>0?`${pos(x,y-1)}:S`:null;
+   return x<m.width?`${pos(x,y)}:W`:x>0?`${pos(x-1,y)}:E`:null;
+ }
+ function warnings(m){const result=[];let starts=Object.values(m.tiles).filter(t=>t.kind==='start').length;
+   if(starts!==1)result.push('START 타일은 정확히 1개가 권장됩니다.');
+   for(let [k,info] of Object.entries(m.tiles))if(info.kind==='red'){
+     let x=k.charCodeAt(0)-65,y=Number(k.slice(1))-1;
+     let n=['N','E','S','W'].filter(d=>m.walls[wallKey(x,y,d)]).length;
+     if(n<2)result.push(k+' 빨간색 위험구역 입구: 벽 배치 및 연결을 확인하세요.');
+   }
+   const ups=Object.entries(m.tiles).filter(([k,v])=>['ramp_up','stairs_up'].includes(v.kind));
+   for(let [k,v] of ups){const x=k.charCodeAt(0)-65,y=Number(k.slice(1))-1;let found=false;
+     for(let [dx,dy,d,opp] of [[1,0,'E','W'],[-1,0,'W','E'],[0,1,'S','N'],[0,-1,'N','S']]){
+       const xx=x+dx,yy=y+dy;if(xx<0||xx>=m.width||yy<0||yy>=m.height)continue;
+       if(m.tiles[pos(xx,yy)]?.kind==='upper'&&!m.walls[wallKey(x,y,d)])found=true;
+     }
+     if(!found)result.push(k+' 오르막: 상층 타일과 벽 없는 연결이 있는지 확인하세요.');
+   }
+   if(!Object.keys(m.walls).length)result.push('내부 벽을 추가하지 않았습니다.');
+   result.push('자동 점검은 보조 기능입니다. 실제 통로 연결·상하층·위험구역 차폐는 사람이 확인해야 합니다.');
+   return result;
+ }
+ function draw(){if(!draft)return;
+  $('mapIdentity').textContent=`Round ${draft.round} · ${draft.field} · ${draft.width}×${draft.height}`;
+  drawBoard(draft,$('mapBoard'));
+  const floors=computeFloors(draft),nFloating=Object.values(floors).filter(t=>t==='floating').length,nLinear=Object.values(floors).filter(t=>t==='linear').length;const counts={};for(let v of Object.values(draft.tiles)){counts[v.kind]=(counts[v.kind]||0)+1}
+  $('mapStats').innerHTML=`<b>타일 ${draft.width*draft.height}개</b><br>벽 ${Object.keys(draft.walls).length}개<br>피해자/표식 ${Object.keys(draft.victims).length}개<br><b>Linear ${nLinear} / Floating ${nFloating}</b><br>`+Object.entries(counts).map(([k,v])=>`${labels[k]||k}: ${v}`).join('<br>');
+  $('mapWarnings').innerHTML=warnings(draft).map(x=>'• '+x).join('<br>');
+ }
+ async function save(){if(!draft)return;syncFloors(draft);draft.notes=$('mapNotes').value;
+  try{await OfflineStore.api('/api/map',{map:draft});dirty=false;note('이 아이패드에 저장했습니다 · '+new Date().toLocaleTimeString());afterSave();}
+  catch(e){note('저장 실패: '+e.message);alert('맵 저장 실패: '+e.message)}
+ }
+ function resize(){if(!draft)return;const w=Number($('mapWidth').value),h=Number($('mapHeight').value);
+  if(!Number.isInteger(w)||!Number.isInteger(h)||w<2||w>16||h<2||h>12){alert('가로 2~16, 세로 2~12 범위로 지정하세요');return}
+  if((w<draft.width||h<draft.height)&&!confirm('크기를 줄이면 경계 밖 타일/벽/피해자가 삭제됩니다. 진행할까요?'))return;
+  draft.width=w;draft.height=h;
+  for(let p of Object.keys(draft.tiles)){if(p.charCodeAt(0)-65>=w||Number(p.slice(1))>h)delete draft.tiles[p]}
+  for(let k of Object.keys(draft.walls)){const [axis,x,y]=k.split(':'),xx=Number(x),yy=Number(y);if((axis==='H'&&(xx>=w||yy>h))||(axis==='V'&&(xx>w||yy>=h)))delete draft.walls[k]}
+  for(let k of Object.keys(draft.victims)){const loc=k.split(':')[0];if(loc.charCodeAt(0)-65>=w||Number(loc.slice(1))>h)delete draft.victims[k]}
+  syncFloors(draft);mark();draw();
+ }
+ async function updateSourceMaps(){
+   const league=$('copySourceLeague').value,select=$('copySourceMap'),previous=select.value;
+   select.innerHTML='<option value="">저장된 맵 조회 중...</option>';
+   try{
+     const maps=await OfflineStore.getMapsFromLeague(league);
+     select.innerHTML='';
+     if(!maps.length){select.add(new Option('저장된 맵 없음',''));return}
+     maps.sort((a,b)=>Number(a.round)-Number(b.round)||a.field.localeCompare(b.field));
+     for(const m of maps)select.add(new Option(`Round ${m.round} / ${m.field} (${m.width}×${m.height})`,`${m.round}|${m.field}`));
+     if(Array.from(select.options).some(o=>o.value===previous))select.value=previous;
+   }catch(e){select.innerHTML='';select.add(new Option('맵 조회 실패',''));note('복사 원본 조회 실패: '+e.message)}
+ }
+ function convertMapVictims(m,sourceLeague,targetLeague){
+   if(sourceLeague===targetLeague)return m;
+   const sourceLetters=sourceLeague==='primary'?['H','S','U']:['Φ','Ψ','Ω'];
+   const targetLetters=targetLeague==='primary'?['H','S','U']:['Φ','Ψ','Ω'];
+   const severityNames={harmed:0,stable:1,unharmed:2};
+   for(const v of Object.values(m.victims||{})){
+     if(v.type==='letter'){
+       const idx=sourceLetters.indexOf(v.symbol);
+       const n=idx>=0?idx:(severityNames[v.severity]??1);
+       v.symbol=targetLetters[n];
+       v.severity=['harmed','stable','unharmed'][n];
+     }else if(v.type==='color'||v.type==='cognitive'){
+       v.type=targetLeague==='primary'?'color':'cognitive';
+       // All victim severity categories carry across; visual icon changes by target league.
+       v.symbol=targetLeague==='primary'?({harmed:'RED',stable:'YELLOW',unharmed:'GREEN'}[v.severity]||'RED'):({harmed:'2',stable:'1',unharmed:'0'}[v.severity]||'2');
+     }
+   }
+   return m;
+ }
+ async function copy(){
+   const sourceLeague=$('copySourceLeague').value,sel=$('copySourceMap').value;
+   if(!sel){alert('복사할 원본 맵을 선택하세요. 먼저 원본 리그에서 맵을 저장해야 합니다.');return}
+   const [round,field]=sel.split('|');
+   try{
+     const sourceMaps=await OfflineStore.getMapsFromLeague(sourceLeague),origin=sourceMaps.find(x=>Number(x.round)===Number(round)&&x.field===field);
+     if(!origin){alert('원본 맵이 없습니다. 목록 새로고침 후 다시 선택하세요.');return}
+     const targetLeague=OfflineStore.getLeague(),targetRound=Number($('mapRound').value),targetField=$('mapField').value;
+     const targetSaved=find(getState(),targetRound,targetField);
+     if(dirty&&!confirm('현재 편집 중인 미저장 변경 사항을 버리고 복사할까요?'))return;
+     if(targetSaved&&!confirm(`${targetLeague} / Round ${targetRound} / ${targetField}에 이미 저장된 맵이 있습니다. 편집 화면에 원본을 가져올까요? \n(맵 저장을 누르기 전까지 기존 저장본은 유지됩니다.)`))return;
+     const fresh=convertMapVictims(clone(origin),sourceLeague,targetLeague);
+     draft={...fresh,round:targetRound,field:targetField};
+     $('mapWidth').value=draft.width;$('mapHeight').value=draft.height;$('mapNotes').value=draft.notes||'';
+     syncFloors(draft);mark();draw();
+     note(`${sourceLeague} R${round}/${field} → ${targetLeague} R${targetRound}/${targetField} 복사됨 · 맵 저장을 눌러 확정하세요`);
+   }catch(e){alert('맵 복사 실패: '+e.message);note('복사 실패: '+e.message)}
+ }
+
+ function init(getStateFunc,refreshFunc){getState=getStateFunc;afterSave=refreshFunc;
+  // Always paint a default 8x6 editor grid, even before the first saved map exists.
+  draft=empty(1,'M1',8,6);draw();
+  $('mapRound').onchange=changeField;$('mapField').onchange=changeField;$('mapSave').onclick=save;$('mapResize').onclick=resize;$('mapCopy').onclick=copy;$('copySourceLeague').onchange=updateSourceMaps;$('copyRefresh').onclick=updateSourceMaps;updateSourceMaps();
+  $('mapNew').onclick=()=>{if(!confirm('현재 맵을 비우고 다시 작성하시겠습니까? 저장 전까지 기기에 저장된 기존 맵은 유지됩니다.'))return;draft=empty(draft.round,draft.field,draft.width,draft.height);$('mapNotes').value='';syncFloors(draft);mark();draw()};
+  $('mapPrint').onclick=()=>window.print();$('mapNotes').oninput=mark;
+  window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+ }
+ function onEnter(s){updateSourceMaps();if(!s){note('기기 저장소 준비 중 — 8×6 격자 미리보기');return}rounds(s);if(!entered){entered=true;choose(false)}else if(draft.round!==Number($('mapRound').value)||draft.field!==$('mapField').value)choose(false)}
+ function updateRounds(s){rounds(s)}
+ function renderRef(s,round,field,events=[],selectedTile=null,onVisit=null,onVictim=null){
+  const m=find(s,round,field),count={};const undone=new Set(events.filter(e=>e.kind==='undo').map(e=>e.target));
+  for(const e of events)if(e.kind==='visit'&&!undone.has(e.id))count[e.tile]=(count[e.tile]||0)+1;
+  $('refMapInfo').textContent=m?`Round ${round} · ${field} · ${m.width}×${m.height} / 타일 클릭 = 방문 기록 (${Object.values(count).reduce((a,b)=>a+b,0)}회)`:`Round ${round} · ${field}의 저장된 맵 없음. 먼저 맵 편집기에서 저장하세요.`;
+  drawBoard(m,$('refMapBoard'),{readonly:true,unit:60,visits:count,selectedTile,onCell:id=>onVisit?.(id),onWall:id=>onVictim?.(id)});
+ }
+ function getRefTile(s,round,field,id){const m=find(s,round,field);if(!m||!id)return null;const info=m.tiles[id]||{kind:'plain'};
+ return {id,kind:info.kind||'plain',floor:computeFloors(m)[id],victims:Object.entries(m.victims).filter(([k])=>k.startsWith(id+':')).map(([key,data])=>({key,...data}))};}
+
+ function resetForLeague(){updateSourceMaps();dirty=false;entered=false;draft=empty(1,'M1',8,6);$('mapRound').value='1';$('mapField').value='M1';const st=getState();if(st){rounds(st);choose(false)}else draw()}
+ function isDirty(){return dirty}
+ return{init,onEnter,updateRounds,renderRef,getRefTile,computeFloors,resetForLeague,isDirty};
+})();
+
+</script><script>
+'use strict';let state=null,selectedTeam='',selectedRound=1,view='ref',busy=false,selectedMapTile=null,selectedVictim=null;const $=id=>document.getElementById(id);const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));function notify(s){$('toast').textContent=s;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),4000)}const league=()=>OfflineStore.getLeague();const leagueTitle=()=>league()==='primary'?'Primary':'Secondary';
+function updateLeagueUI(){const p=league()==='primary';$('leagueSelect').value=league();$('mapVictimType').innerHTML=p?'<option value="letter">Letter victim (H/S/U)</option><option value="color">Color victim (Red/Yellow/Green)</option><option value="decoy">Decoy</option>':'<option value="letter">Letter victim (Φ/Ψ/Ω)</option><option value="cognitive">Cognitive target (2/1/0)</option><option value="decoy">Decoy</option>';$('mapSymbol').innerHTML=(p?['H','S','U']:['Φ','Ψ','Ω']).map(x=>'<option>'+x+'</option>').join('');$('victimType').innerHTML=p?'<option value="letter">Letter (H/S/U)</option><option value="color">Color (Red/Yellow/Green)</option>':'<option value="letter">Letter (Φ/Ψ/Ω)</option><option value="cognitive">Cognitive (2/1/0)</option>';$('rankNotice').textContent=leagueTitle()+' 리그만 별도 집계 · 라운드별 최고점 1.000 정규화 · 최저 라운드 1개 제외';}
+async function api(path,body){return OfflineStore.api(path,body)}function pad(n){return String(n).padStart(2,'0')}function fmts(s){s=Math.max(0,Math.min(480,Math.floor(s||0)));return `${pad(Math.floor(s/60))}:${pad(s%60)}`}function run(){return state?.runs?.find(x=>x.team===selectedTeam&&x.round===selectedRound) || {team:selectedTeam,round:selectedRound,status:'draft',field:'',referee:'',notes:'',events:[],score:{total:0,victim:0,kits:0,blue:0,terrain:0,reliability:0,exit:0,misid_penalty:0,lop_count:0,victim_count:0,kit_count:0,blue_unique:0}}}
+async function refresh(silent=false){try{state=await api('/api/state');$('onlineBadge').textContent='이 기기에 자동 저장 · 오프라인 사용 가능';$('onlineBadge').style.background='#d7f4e3';$('onlineBadge').style.color='#176e49';render(!silent);if(window.MazeMap && view==='map')MazeMap.updateRounds(state)}catch(e){$('onlineBadge').textContent='기기 저장소 오류';$('onlineBadge').style.background='#fee2e2';$('onlineBadge').style.color='#933';if(!silent)notify(e.message)}}function options(el,items,value){el.innerHTML=items.map(x=>`<option value="${esc(x.value??x)}">${esc(x.label??x)}</option>`).join('');el.value=value}
+function render(full=true){if(!state)return;const s=state.settings; if(!s.teams.includes(selectedTeam))selectedTeam=s.teams[0];if(selectedRound>s.rounds)selectedRound=1;if(full){options($('teamSelect'),s.teams,selectedTeam);options($('roundSelect'),Array.from({length:s.rounds},(_,i)=>({value:i+1,label:'Round '+(i+1)})),selectedRound);options($('rubricTeam'),s.teams,$('rubricTeam').value||s.teams[0]);$('roundCount').value=s.rounds;$('omitCount').value=s.omit_worst;$('rankMode').value=s.ranking_mode;$('teamsInput').value=s.teams.join('\n')}const r=run(),sc=r.score;$('fieldInput').value=r.field;$('refInput').value=r.referee;$('notesInput').value=r.notes;$('runStatus').textContent=r.status.toUpperCase();$('total').textContent=sc.total;$('lopCount').textContent=sc.lop_count;$('victimCount').textContent=sc.victim_count;const items=[['피해자 식별',sc.victim],['구조 키트 배출',sc.kits],['Blue Tile',sc.blue],['지형 + 체크포인트',sc.terrain],['Reliability Bonus',sc.reliability],['Exit Bonus',sc.exit],['Misidentification',-sc.misid_penalty],['총점',sc.total]];$('scoreRows').innerHTML=items.map(([n,v])=>`<tr><td>${n}</td><td class="num"><b>${v}</b></td></tr>`).join('');$('scoreExplain').innerHTML=`식별 ${sc.victim_count} · 구조 키트 ${sc.kit_count} · Blue 고유 ${sc.blue_unique} · LoP ${sc.lop_count}. <b>공식 5.6</b> 계산 적용. ${r.end_reason?'종료 사유: '+esc(r.end_reason)+', '+fmts(r.end_elapsed):''}`;let undone=new Set(r.events.filter(e=>e.kind==='undo').map(e=>e.target));$('eventLog').innerHTML=r.events.length?r.events.slice().reverse().map(e=>`<div style="${undone.has(e.id)?'opacity:.35;text-decoration:line-through':''}"><span class="muted">${esc((e.at||'').replace('T',' ').slice(11,19))}</span> · ${esc(e.kind)} ${esc(e.tile||e.reason||'')} ${e.kind==='victim'?'('+esc(e.type)+' / '+esc(e.terrain)+' / '+esc(e.severity)+')':''}</div>`).join(''):'기록 없음';$('startBtn').disabled=!!r.started_at;$('endBtn').disabled=r.status==='final'||!r.started_at;$('timeoutBtn').disabled=r.status==='final'||!r.started_at;$('reopenBtn').disabled=r.status!=='final';document.querySelectorAll('[data-event]').forEach(b=>b.disabled=!r.started_at||r.status==='final');$('exitBtn').disabled=!r.started_at||r.status==='final';$('undoBtn').disabled=r.status==='final'||!r.events.length;renderRanking();renderRubric();renderTimer();if(window.MazeMap){MazeMap.renderRef(state,selectedRound,r.field||'M1',r.events,selectedMapTile,recordVisit,selectVictim);renderTileActions()}}
+function renderTimer(){const r=run();let elapsed=r.end_elapsed??(r.started_at?Math.min(480,Math.max(0,Math.round((Date.now()-new Date(r.started_at).getTime())/1000))):0);$('timer').textContent=fmts(elapsed);$('timer').style.color=elapsed>=480&&r.status!=='final'?'#b43a43':''}setInterval(renderTimer,1000);
+function renderRanking(){
+ if(!state)return;
+ const s=state.settings,R=state.ranking,L=state.leaderboard,nr=s.rounds;
+ const allRunsDone=L.all_rounds_complete;
+ const allOfficialReady=allRunsDone && R.teams.every(x=>x.ready);
+ const records=Object.fromEntries(R.teams.map(x=>[x.team,x]));
+ // All teams are ranked by one consistent basis: official selected mode if ready,
+ // otherwise normalized field-only provisional mode.
+ const indexed=(allOfficialReady ? R.teams.map(x=>({name:x.team,rank:x.rank,value:x.final})) : L.teams.map(x=>({name:x.team,rank:x.rank,value:x.provisional})));
+ $('rankProgress').textContent=`${L.finalized_runs}/${L.possible_runs} 경기 확정 · ${allOfficialReady?'최종 집계':'잠정 집계'} · 5초마다 갱신`;
+ $('rankHead').innerHTML='<tr><th>순위</th><th>팀명</th>'+Array.from({length:nr},(_,i)=>`<th>R${i+1}<br>원점수 / 정규화</th>`).join('')+'<th>최저 제외</th><th>정규화 평균</th><th>종합 점수</th><th>진행</th></tr>';
+ const emblem={1:'🏆',2:'🥈',3:'🥉'};
+ $('rankRows').innerHTML=indexed.map(item=>{
+   const row=records[item.name],live=L.teams.find(z=>z.team===item.name),rank=item.rank;
+   const cells=row.raw.map((raw,i)=>{
+     const norm=row.normalized[i];const excluded=live.excluded_rounds.includes(i+1);
+     return `<td class="num ${excluded?'round-excluded':''}">${raw==null?'—':raw}<span class="round-normalized">${norm==null?'—':Number(norm).toFixed(3)}${excluded?' (제외)':''}</span></td>`;
+   }).join('');
+   const mean=live.provisional;
+   return `<tr class="${rank<=3?'top-'+rank:''}"><td><b>${rank==null?'—':(emblem[rank]||'')+' '+rank+'위'}</b></td><td><b>${esc(row.team)}</b></td>${cells}<td>${live.excluded_rounds.length?live.excluded_rounds.map(r=>'R'+r).join(', '):'—'}</td><td class="num"><b>${mean==null?'—':Number(mean).toFixed(3)}</b></td><td class="num"><b>${allOfficialReady&&row.final!=null?Number(row.final).toFixed(3):'—'}</b></td><td class="${live.all_complete?'rankready':'rankpending'}">${live.completed}/${nr} ${live.all_complete?'완료':'진행 중'}</td></tr>`;
+ }).join('');
+ $('roundBest').innerHTML=Object.entries(R.round_best).map(([r,v])=>`<span class="pill">Round ${r} 최고점 ${v}${v>0?' → 최고팀 1.000':' → 정규화 0.000'}${L.rounds[r].complete?'':' (잠정)'}</span>`).join('');
+ const mode=s.ranking_mode==='field'?'경기 점수 100%':s.ranking_mode==='field_rubrics'?'경기 75% + Rubrics 25% (별도 운영안)':'공식 경기 60% + Rubrics 20% + Technical 20%';
+ $('rankNotice').innerHTML=`각 라운드 <b>팀 점수 ÷ 해당 라운드 최고점</b>으로 정규화합니다. 최고점은 <b>1.000</b>입니다. 팀별 ${s.omit_worst}개 최저 정규화 라운드는 <b>${nr}라운드 완료 후 제외</b>합니다. 점수와 순위는 경기 확정 때마다 자동 갱신됩니다. <b>${allOfficialReady?'최종 순위':'현재 잠정 순위'}</b>는 ${allOfficialReady?mode:'완료된 라운드의 정규화 평균(진행 중 제외 미적용)'} 기준입니다.${!allRunsDone?' 일부 팀이 아직 경기하지 않아 순위가 변경될 수 있습니다.':''}`;
+}
+function renderRubric(){let t=$('rubricTeam').value;if(!t)return;let rr=state.rubrics[t]||{};for(let [k,id] of [['tdp','tdpInput'],['video','videoInput'],['poster','posterInput'],['technical','techInput']])$(id).value=rr[k]??''}
+async function act(kind,extra={}){if(busy)return;busy=true;try{let out=await api('/api/action',{team:selectedTeam,round:selectedRound,kind,...extra});await refresh(false)}catch(e){notify('입력 실패: '+e.message)}finally{busy=false}}
+
+function activeRecordEvents(r){const undone=new Set(r.events.filter(e=>e.kind==='undo').map(e=>e.target));return r.events.filter(e=>e.kind!=='undo'&&!undone.has(e.id))}
+async function recordVisit(id){
+  selectedMapTile=id;selectedVictim=null;
+  const r=run();if(!r.started_at||r.status==='final'){renderTileActions();notify('경기를 먼저 시작하세요. 확정 경기에는 방문을 기록할 수 없습니다.');return}
+  await act('visit',{tile:id});
+}
+function selectVictim(id){selectedVictim=id;selectedMapTile=id.split(':')[0];renderTileActions()}
+function renderTileActions(){
+ const el=$('tileJudgePanel');if(!state||!window.MazeMap)return;
+ const r=run(),field=r.field||'M1',m=MazeMap.getRefTile(state,selectedRound,field,selectedMapTile||'');
+ if(!m){el.innerHTML='<b>타일을 클릭하세요.</b><p class="small muted">방문할 때마다 타일을 누르면 방문 기록이 저장됩니다. 피해자 마커를 누르면 피해자 판정이 표시됩니다.</p>';return}
+ const ev=activeRecordEvents(r),num=ev.filter(e=>e.kind==='visit'&&e.tile===m.id).length;
+ const playable=!!r.started_at&&r.status!=='final',has=(kind,id)=>ev.some(e=>e.kind===kind&&e.tile===id);
+ const button=(kind,label,id,done=false,extra={})=>`<button ${!playable?'disabled':''} ${done?'class="done" disabled':''} data-context="${kind}" data-tile="${esc(id)}" ${Object.entries(extra).map(([k,v])=>`data-${k}="${esc(v)}"`).join('')}>${label}${done?' ✓':''}</button>`;
+ let controls=[];const kind=m.kind;
+ if(kind==='silver')controls.push(button('checkpoint','Silver Checkpoint 판정',m.id,has('checkpoint',m.id)));
+ else if(kind==='blue')controls.push(button('blue',`Blue Tile 정지 판정 (${ev.filter(e=>e.kind==='blue'&&e.tile===m.id).length}회 기록)`,m.id));
+ else if(kind==='bump')controls.push(button('bump','Speed Bump 통과',m.id,has('bump',m.id)));
+ else if(kind==='ramp_up'||kind==='ramp_down')controls.push(button('ramp','Ramp 통과',m.id,has('ramp',m.id)));
+ else if(kind==='stairs_up'||kind==='stairs_down')controls.push(button('stair','Stairs 통과',m.id,has('stair',m.id)));
+ else if(kind==='start')controls.push(button('exit','Exit Bonus / 시작점 복귀 확인',m.id,has('exit','')));
+ let victimBtns=[];
+ for(const v of m.victims){const done=has('victim',v.key);const vi=ev.find(e=>e.kind==='victim'&&e.tile===v.key);const kits=ev.filter(e=>e.kind==='kit'&&e.tile===v.key).length;
+   if(v.type==='decoy')continue;
+   const victimLabel=`${v.key} ${v.type==='letter'?'Letter '+(v.symbol||''):v.type==='color'?'Color '+({harmed:'Red',stable:'Yellow',unharmed:'Green'}[v.severity]||''): 'Cognitive '+({harmed:'2',stable:'1',unharmed:'0'}[v.severity]||'')} ${v.severity||''}`;
+   victimBtns.push(`<div class="context-victim-row"><span class="small">${esc(victimLabel)}</span><div class="context-actions">${button('victim','피해자 식별',v.key,done,{vtype:v.type,terrain:m.floor==='floating'?'floating':'linear',severity:v.severity||'stable'})}${done?button('kit',`구조 키트 +1 (현재 ${kits}개)`,v.key,kits>=({harmed:2,stable:1,unharmed:0}[vi?.severity]??0)):''}</div></div>`);
+ }
+ const hint=kind==='plain'?'일반 타일: 방문만 기록합니다.':kind==='black'?'Black Tile: 방문 기록 후 LoP 여부를 판단하세요.':kind==='red'?'Dangerous Zone 입구: 방문 기록 (추가 점수 없음).':kind==='upper'?'상층 타일 방문 기록':kind==='obstacle'||kind==='debris'?'장애물/잔해: 방문 기록 (별도 타일 점수 없음).':'';
+ el.innerHTML=`<div class="row" style="justify-content:space-between"><div><b>${esc(m.id)} · ${esc(kind)} 타일</b><div class="small muted">방문 ${num}회 · ${esc(m.floor||'')} · ${esc(field)}</div></div><button id="revisitBtn" ${!playable?'disabled':''} class="soft">+ 방문 1회 기록</button></div>${hint?`<p class="small muted">${hint}</p>`:''}${controls.length?`<div class="context-actions">${controls.join('')}</div>`:''}${victimBtns.length?`<div class="context-victims" style="display:block">${victimBtns.join('')}</div>`:''}`;
+ $('revisitBtn').onclick=()=>recordVisit(m.id);
+ el.querySelectorAll('button[data-context]').forEach(btn=>btn.onclick=async()=>{
+  const k=btn.dataset.context,tile=btn.dataset.tile;
+  if(k==='exit'){if(!confirm('로봇이 START에 돌아왔고 1초 ON/OFF 점멸을 10초 이상 완료했나요?'))return;await act('exit');return}
+  let data={tile};if(k==='victim')data={...data,type:btn.dataset.vtype,terrain:btn.dataset.terrain,severity:btn.dataset.severity};
+  await act(k,data);
+ });
+}
+$('leagueSelect').onchange=async e=>{const next=e.target.value;if(window.MazeMap?.isDirty?.()&&!confirm('저장하지 않은 맵 수정사항을 버리고 리그를 변경할까요?')){e.target.value=league();return}OfflineStore.setLeague(next);selectedTeam='';selectedRound=1;selectedMapTile=null;selectedVictim=null;updateLeagueUI();if(window.MazeMap)MazeMap.resetForLeague();await refresh();if(view==='map'&&window.MazeMap)MazeMap.onEnter(state);notify(leagueTitle()+' 리그로 전환했습니다')};
+$('globalLoP').onclick=()=>{if(!run().started_at||run().status==='final'){notify('경기를 시작하세요');return}const reason=prompt('LoP 사유', 'Captain declaration');if(reason!==null)act('lop',{reason})};
+$('globalMisid').onclick=()=>{if(!run().started_at||run().status==='final'){notify('경기를 시작하세요');return}if(confirm('오인식 판정을 기록하시겠습니까?'))act('misid',{})};
+$('globalUndo').onclick=()=>{if(confirm('마지막 활성 기록을 취소할까요?'))act('undo')};
+const selected=()=>({team:selectedTeam,round:selectedRound});$('teamSelect').onchange=e=>{selectedTeam=e.target.value;selectedMapTile=null;selectedVictim=null;render(false)};$('roundSelect').onchange=e=>{selectedRound=Number(e.target.value);selectedMapTile=null;selectedVictim=null;render(false)};document.querySelectorAll('[data-event]').forEach(b=>b.onclick=()=>{let kind=b.dataset.event;let extra={tile:$('tileInput').value.trim().toUpperCase()};if(kind==='victim'){extra.type=$('victimType').value;extra.terrain=$('victimTerrain').value;extra.severity=$('victimSeverity').value}if(kind==='lop'){let reason=prompt('LoP 사유 (선택)', 'Captain declaration');if(reason===null)return;extra.reason=reason}if(kind==='misid'){if(!confirm('잘못된 피해자 식별 −5점 기록?'))return}act(kind,extra)});$('exitBtn').onclick=async()=>{if(!confirm('출발 타일에 복귀했고 1초 ON/OFF 점멸을 10초 이상 확인했습니까?'))return;await act('exit');if(confirm('Exit Bonus로 경기를 지금 종료 확정할까요?'))end('exit')};$('undoBtn').onclick=()=>{if(confirm('가장 최근의 활성 판정을 취소하시겠습니까?'))act('undo')};$('startBtn').onclick=()=>{if(confirm('8분(캘리브레이션 포함) 타이머를 시작할까요?'))act('start')};
+function elapsed(){let r=run();return r.started_at?Math.max(0,Math.min(480,Math.round((Date.now()-new Date(r.started_at).getTime())/1000))):0}async function end(reason){if(busy)return;const sec=elapsed();let q=reason==='captain'?'캡틴 종료 선언에 따라 경기를 확정할까요?':reason==='timeout'?'8분 경과에 따라 경기를 확정할까요?':'Exit Bonus 완료로 경기를 확정할까요?';if(!confirm(q))return;try{await api('/api/end',{...selected(),reason,elapsed:sec});await refresh();notify('경기 확정 완료')}catch(e){notify(e.message)}}$('endBtn').onclick=()=>end('captain');$('timeoutBtn').onclick=()=>{if(elapsed()<480&&!confirm('아직 8분이 되지 않았습니다. 그래도 시간 만료로 확정할까요?'))return;end('timeout')};$('reopenBtn').onclick=async()=>{if(!confirm('확정된 경기를 다시 열어 수정할까요?'))return;try{await api('/api/reopen',selected());await refresh();}catch(e){notify(e.message)}};async function saveMeta(){try{await api('/api/runmeta',{...selected(),field:$('fieldInput').value,referee:$('refInput').value,notes:$('notesInput').value});await refresh();notify('저장됨')}catch(e){notify(e.message)}}$('saveMeta').onclick=saveMeta;$('fieldInput').addEventListener('change',()=>{selectedMapTile=null;selectedVictim=null;});$('saveNotes').onclick=saveMeta;
+$('refreshBtn').onclick=()=>refresh();$('exportJsonBtn').onclick=()=>OfflineStore.downloadJSON();$('exportCsvBtn').onclick=()=>OfflineStore.downloadCSV();$('rubricTeam').onchange=renderRubric;$('saveRubric').onclick=async()=>{let body={team:$('rubricTeam').value,tdp:$('tdpInput').value,video:$('videoInput').value,poster:$('posterInput').value,technical:$('techInput').value};try{await api('/api/rubrics',body);await refresh();notify('평가 점수 저장 완료')}catch(e){notify(e.message)}};$('saveSettings').onclick=async()=>{let body={teams:$('teamsInput').value.split('\n').map(x=>x.trim()).filter(Boolean),rounds:Number($('roundCount').value),omit_worst:Number($('omitCount').value),ranking_mode:$('rankMode').value};if(!confirm('설정을 변경하시겠습니까? 기존 기록은 보존되지만 팀명/라운드 변경 시 표시에서 제외될 수 있습니다.'))return;try{await api('/api/settings',body);await refresh();notify('설정 저장됨')}catch(e){notify(e.message)}};$('restoreBtn').onclick=async()=>{const f=$('restoreFile').files[0];if(!f){notify('복원할 JSON 파일을 고르세요');return}if(!confirm('현재 데이터 전체가 교체됩니다. 먼저 JSON 백업을 다운로드하세요. 계속할까요?'))return;try{let backup=JSON.parse(await f.text());await api('/api/import',{backup,confirm:'RESTORE'});await refresh();notify('복원 완료')}catch(e){notify(e.message)}};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{view=b.dataset.tab;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('main section').forEach(x=>x.hidden=x.id!==view);if(view==='admin')refresh(false);if(view==='map'&&window.MazeMap)MazeMap.onEnter(state)});
+try{updateLeagueUI();if(window.MazeMap){MazeMap.init(()=>state,()=>refresh(false));}else{document.getElementById('mapStatus').textContent='맵 편집기 스크립트를 찾지 못했습니다. 인터넷 연결 후 새로고침하세요.';}}catch(e){document.getElementById('mapStatus').textContent='맵 초기화 오류: '+e.message;console.error('MazeMap initialization',e);}
+refresh();setInterval(()=>{if(view==='admin')refresh(true)},5000);if('serviceWorker' in navigator && location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('offline cache',e));
+</script></body></html>
